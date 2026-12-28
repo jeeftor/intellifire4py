@@ -382,9 +382,7 @@ class IntelliFireAPICloud(IntelliFireController, IntelliFireDataProvider):
     @property
     def data(self) -> IntelliFirePollData:
         """Return data to the user."""
-        if not self.is_initialized:
-            self._log.warning("Returning uninitialized poll data")
-        return self._data
+        return self.get_data()
 
     @property
     def is_initialized(self) -> bool:

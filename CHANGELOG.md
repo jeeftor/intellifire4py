@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop warning about uninitialized cloud poll data after the first successful poll, even when the response omits the local IP address.
+
 ### Tests
 
 - **Coverage improvements**: Increased test coverage from 95% to 96% overall; production modules `cloud_api.py`, `local_api.py`, and `udp.py` now at 100%

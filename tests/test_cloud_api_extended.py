@@ -2,8 +2,10 @@
 
 import pytest
 import json
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest_asyncio
-from aiohttp import CookieJar, ClientResponseError, RequestInfo
+from aiohttp import ClientSession, CookieJar, ClientResponseError, RequestInfo
 from aioresponses import aioresponses
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
@@ -270,7 +272,9 @@ async def test_stop_background_polling_when_not_running(cloud_api):
 
 
 @pytest.mark.asyncio
-async def test_get_data_uninitialized_warning(cloud_api, caplog):
+async def test_get_data_uninitialized_warning(
+    cloud_api: IntelliFireAPICloud, caplog: pytest.LogCaptureFixture
+) -> None:
     """Test get_data and data log a warning before polling."""
     with caplog.at_level("WARNING", logger="intellifire4py.cloud_api"):
         data = cloud_api.get_data()
@@ -285,7 +289,9 @@ async def test_get_data_uninitialized_warning(cloud_api, caplog):
 
 
 @pytest.mark.asyncio
-async def test_data_no_warning_after_poll_without_ipv4_address(cloud_api, caplog):
+async def test_data_no_warning_after_poll_without_ipv4_address(
+    cloud_api: IntelliFireAPICloud, caplog: pytest.LogCaptureFixture
+) -> None:
     """Test data/get_data do not warn after a cloud poll lacking ipv4_address."""
     mock_response = {
         "brand": "H&G",
@@ -294,12 +300,8 @@ async def test_data_no_warning_after_poll_without_ipv4_address(cloud_api, caplog
         "height": "4",
     }
 
-    with aioresponses() as m:
-        m.get(
-            "https://iftapi.net/a/TEST123//apppoll",
-            payload=mock_response,
-            status=200,
-        )
+    response = Mock(json=AsyncMock(return_value=mock_response))
+    with patch.object(ClientSession, "get", AsyncMock(return_value=response)):
         await cloud_api.poll()
 
     assert cloud_api.is_initialized is True

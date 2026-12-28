@@ -8,7 +8,7 @@ from aioresponses import aioresponses
 
 from intellifire4py.cloud_api import IntelliFireAPICloud
 from intellifire4py.cloud_interface import IntelliFireCloudInterface
-from intellifire4py.const import IntelliFireCommand
+from intellifire4py.const import IntelliFireCloudPollType, IntelliFireCommand
 from intellifire4py.local_api import IntelliFireAPILocal
 
 
@@ -211,18 +211,15 @@ async def test_cloud_background_poll_exception_and_exit(cloud_api):
             raise RuntimeError("simulated poll failure")
         cloud_api._should_poll_in_background = False
 
-    with patch.object(cloud_api, "poll", side_effect=fake_poll):
-        with patch("intellifire4py.cloud_api.asyncio.sleep"):
-            with patch.object(cloud_api, "_poll_mode") as mock_mode:
-                from intellifire4py.const import IntelliFireCloudPollType
+    cloud_api.set_poll_mode(IntelliFireCloudPollType.SHORT)
+    with (
+        patch.object(cloud_api, "poll", side_effect=fake_poll),
+        patch("intellifire4py.cloud_api.asyncio.sleep"),
+    ):
+        cloud_api._should_poll_in_background = True
+        await cloud_api._IntelliFireAPICloud__background_poll(minimum_wait_in_seconds=1)
 
-                mock_mode.__eq__ = lambda s, o: o != IntelliFireCloudPollType.LONG
-                cloud_api._should_poll_in_background = True
-                # Call the private method directly via name mangling
-                await cloud_api._IntelliFireAPICloud__background_poll(
-                    minimum_wait_in_seconds=1
-                )
-
+    assert call_count == 2
     assert cloud_api._is_polling_in_background is False
 
 
