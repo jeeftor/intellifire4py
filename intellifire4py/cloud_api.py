@@ -99,10 +99,8 @@ class IntelliFireAPICloud(IntelliFireController, IntelliFireDataProvider):
 
     def get_data(self) -> IntelliFirePollData:
         """Return data to the user."""
-        if (
-            self._data.ipv4_address == "127.0.0.1"
-        ):  # pragma: no cover - the tests SHOULD be hitting this but dont appear to be
-            self._log.warning("Returning uninitialized poll data")  # pragma: no cover
+        if not self.is_initialized:
+            self._log.warning("Returning uninitialized poll data")
         return self._data
 
     @property
@@ -384,11 +382,7 @@ class IntelliFireAPICloud(IntelliFireController, IntelliFireDataProvider):
     @property
     def data(self) -> IntelliFirePollData:
         """Return data to the user."""
-        if (
-            self._data.ipv4_address == "127.0.0.1"
-        ):  # pragma: no cover - the tests SHOULD be hitting this but dont appear to be
-            self._log.warning("Returning uninitialized poll data")  # pragma: no cover
-        return self._data
+        return self.get_data()
 
     @property
     def is_initialized(self) -> bool:

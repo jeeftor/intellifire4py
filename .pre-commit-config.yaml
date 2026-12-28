@@ -1,3 +1,7 @@
+ci:
+  # The GitHub Actions Lint job runs these with the project environment installed.
+  skip: [mypy, ty-check]
+
 repos:
   - repo: https://github.com/asottile/pyupgrade
     rev: v3.21.2

@@ -2,8 +2,10 @@
 
 import pytest
 import json
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest_asyncio
-from aiohttp import CookieJar, ClientResponseError, RequestInfo
+from aiohttp import ClientSession, CookieJar, ClientResponseError, RequestInfo
 from aioresponses import aioresponses
 from multidict import CIMultiDict, CIMultiDictProxy
 from yarl import URL
@@ -270,10 +272,45 @@ async def test_stop_background_polling_when_not_running(cloud_api):
 
 
 @pytest.mark.asyncio
-async def test_get_data_uninitialized_warning(cloud_api):
-    """Test get_data returns uninitialized data warning."""
-    data = cloud_api.get_data()
-    assert isinstance(data, IntelliFirePollData)
+async def test_get_data_uninitialized_warning(
+    cloud_api: IntelliFireAPICloud, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test get_data and data log a warning before polling."""
+    with caplog.at_level("WARNING", logger="intellifire4py.cloud_api"):
+        data = cloud_api.get_data()
+        assert isinstance(data, IntelliFirePollData)
+        assert "Returning uninitialized poll data" in caplog.text
+
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="intellifire4py.cloud_api"):
+        data = cloud_api.data
+        assert isinstance(data, IntelliFirePollData)
+        assert "Returning uninitialized poll data" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_data_no_warning_after_poll_without_ipv4_address(
+    cloud_api: IntelliFireAPICloud, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test data/get_data do not warn after a cloud poll lacking ipv4_address."""
+    mock_response = {
+        "brand": "H&G",
+        "power": "0",
+        "temperature": "21",
+        "height": "4",
+    }
+
+    response = Mock(json=AsyncMock(return_value=mock_response))
+    with patch.object(ClientSession, "get", AsyncMock(return_value=response)):
+        await cloud_api.poll()
+
+    assert cloud_api.is_initialized is True
+    assert cloud_api._data.ipv4_address == "127.0.0.1"
+
+    with caplog.at_level("WARNING", logger="intellifire4py.cloud_api"):
+        assert cloud_api.data.serial == "TEST123"
+        assert cloud_api.get_data().serial == "TEST123"
+        assert "Returning uninitialized poll data" not in caplog.text
 
 
 def test_set_poll_mode(cloud_api):

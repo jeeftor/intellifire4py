@@ -4,14 +4,28 @@ import asyncio
 import os
 from collections.abc import Generator
 from contextlib import ExitStack
-from unittest.mock import patch, AsyncMock
+from functools import partial
+from unittest.mock import patch, AsyncMock, Mock
 import aiohttp
+from aiohttp.abc import AbstractStreamWriter
 
 import pytest
 from aioresponses import aioresponses
 
 from intellifire4py.const import IntelliFireApiMode
 from intellifire4py.model import IntelliFireCommonFireplaceData, IntelliFireUserData
+
+
+@pytest.fixture(autouse=True)
+def aioresponses_stream_writer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Supply the writer aiohttp 3.14 requires when creating mocked responses."""
+    monkeypatch.setattr(
+        "aioresponses.core.ClientResponse",
+        partial(
+            aiohttp.ClientResponse,
+            stream_writer=Mock(spec=AbstractStreamWriter, output_size=0),
+        ),
+    )
 
 
 # Define fixtures for various test scenarios.
